@@ -1,0 +1,6 @@
+{
+  "name": "AMS HYROX — Mobil Salon Companion",
+  "description": "Schiphol HYROX wayfinding estetiğiyle tasarlanmış mobil salon arkadaşı, egzersiz zamanlayıcısı, yarış simülasyonu, cep kartı, kural kitabı, hızlı kayıt ve QR davet uygulaması.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

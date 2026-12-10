@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "AMS HYROX Companion",
+    "slug": "ams-hyrox-companion",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#14120E",
+    "splash": {
+      "backgroundColor": "#14120E"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.amshyrox.companion",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Salon ve antrenör QR kodlarını taramak için kamera erişimi gereklidir."
+      }
+    },
+    "android": {
+      "package": "com.amshyrox.companion",
+      "adaptiveIcon": {
+        "backgroundColor": "#FFD100"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.VIBRATE",
+        "android.permission.POST_NOTIFICATIONS"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Antrenör ve salon QR kodlarını taramak için kamera izni gereklidir."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#FFD100"
+        }
+      ]
+    ]
+  }
+}

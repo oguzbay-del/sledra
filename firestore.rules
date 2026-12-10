@@ -1,0 +1,146 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email_verified == true && request.auth.token.email == 'oguzbay@gmail.com';
+    }
+
+    match /admins/{userId} {
+      allow get: if request.auth != null && request.auth.token.email_verified == true && (request.auth.uid == userId || isAdmin());
+      allow list, create, delete: if isAdmin();
+      allow update: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if request.auth != null && request.auth.token.email_verified == true && (request.auth.uid == userId || isAdmin());
+      allow list: if request.auth != null && request.auth.token.email_verified == true && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create, update: if userId.size() <= 128 &&
+        request.auth != null && request.auth.token.email_verified == true &&
+        request.resource.data.keys().hasAll(['uid', 'displayName', 'role', 'clubName', 'targetDivision', 'qrCode', 'createdAt', 'updatedAt']) &&
+        request.resource.data.keys().hasOnly(['uid', 'displayName', 'role', 'clubName', 'targetDivision', 'qrCode', 'createdAt', 'updatedAt']) &&
+        request.resource.data.uid == userId &&
+        request.resource.data.displayName is string && request.resource.data.displayName.size() <= 80 &&
+        request.resource.data.role in ['ATHLETE', 'COACH', 'BOTH'] &&
+        request.resource.data.clubName is string && request.resource.data.clubName.size() <= 80 &&
+        request.resource.data.targetDivision is string && request.resource.data.targetDivision.size() <= 40 &&
+        request.resource.data.qrCode is string && request.resource.data.qrCode.size() <= 64 &&
+        request.resource.data.updatedAt == request.time && (
+          (resource == null && request.resource.data.createdAt == request.time && ((request.auth.uid == userId && request.resource.data.role == 'ATHLETE') || isAdmin())) ||
+          (resource != null && request.resource.data.createdAt == resource.data.createdAt && (isAdmin() || (request.auth.uid == userId && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'clubName', 'targetDivision', 'qrCode', 'updatedAt']))))
+        );
+      allow delete: if isAdmin();
+
+      match /private/{docId} {
+        allow read, delete: if request.auth != null && request.auth.token.email_verified == true && (request.auth.uid == userId || isAdmin());
+        allow create, update: if docId.size() <= 128 &&
+          request.auth != null && request.auth.token.email_verified == true && (request.auth.uid == userId || isAdmin()) &&
+          request.resource.data.keys().hasAll(['uid', 'email', 'locale', 'updatedAt']) &&
+          request.resource.data.keys().hasOnly(['uid', 'email', 'locale', 'restingHr', 'maxHr', 'updatedAt']) &&
+          request.resource.data.uid == userId &&
+          request.resource.data.email is string && request.resource.data.email.size() <= 160 &&
+          request.resource.data.locale is string && request.resource.data.locale.size() <= 16 &&
+          request.resource.data.updatedAt == request.time;
+      }
+
+      match /items/{itemId} {
+        allow read, delete: if request.auth != null && request.auth.token.email_verified == true && (request.auth.uid == userId || isAdmin());
+        allow create, update: if itemId.size() <= 128 &&
+          request.auth != null && request.auth.token.email_verified == true &&
+          request.resource.data.keys().hasAll(['ownerId', 'kind', 'title', 'detail', 'unread', 'rpe', 'createdAt', 'updatedAt']) &&
+          request.resource.data.keys().hasOnly(['ownerId', 'kind', 'title', 'detail', 'unread', 'rpe', 'meta', 'createdAt', 'updatedAt']) &&
+          request.resource.data.ownerId == userId &&
+          request.resource.data.kind in ['plan', 'quick-log', 'notification'] &&
+          request.resource.data.title is string && request.resource.data.title.size() <= 120 &&
+          request.resource.data.detail is string && request.resource.data.detail.size() <= 400 &&
+          request.resource.data.unread is bool &&
+          request.resource.data.rpe is number && request.resource.data.rpe >= 0 && request.resource.data.rpe <= 10 &&
+          request.resource.data.updatedAt == request.time && (
+            (resource == null && request.resource.data.createdAt == request.time && (request.auth.uid == userId || request.resource.data.kind == 'notification' || isAdmin())) ||
+            (resource != null && request.resource.data.createdAt == resource.data.createdAt && (request.auth.uid == userId || isAdmin()))
+          );
+      }
+    }
+
+    match /workouts/{workoutId} {
+      allow get: if workoutId.size() <= 128 && request.auth != null && request.auth.token.email_verified == true;
+      allow list: if request.auth != null && request.auth.token.email_verified == true && (resource.data.ownerId == request.auth.uid || resource.data.isPosterReady == true || isAdmin());
+      allow create, update: if workoutId.size() <= 128 &&
+        request.auth != null && request.auth.token.email_verified == true &&
+        request.resource.data.keys().hasAll(['ownerId', 'title', 'folderId', 'targetGroup', 'totalDurationMin', 'isPosterReady', 'blockLabels', 'createdAt', 'updatedAt']) &&
+        request.resource.data.keys().hasOnly(['ownerId', 'title', 'folderId', 'targetGroup', 'totalDurationMin', 'isPosterReady', 'blockLabels', 'createdAt', 'updatedAt']) &&
+        request.resource.data.title is string && request.resource.data.title.size() <= 100 &&
+        request.resource.data.folderId is string && request.resource.data.folderId.size() <= 64 &&
+        request.resource.data.targetGroup is string && request.resource.data.targetGroup.size() <= 80 &&
+        request.resource.data.totalDurationMin is number && request.resource.data.totalDurationMin >= 1 && request.resource.data.totalDurationMin <= 300 &&
+        request.resource.data.isPosterReady is bool &&
+        request.resource.data.blockLabels is list && request.resource.data.blockLabels.size() <= 24 &&
+        request.resource.data.updatedAt == request.time && (
+          (resource == null && request.resource.data.ownerId == request.auth.uid && request.resource.data.createdAt == request.time) ||
+          (resource != null && request.resource.data.ownerId == resource.data.ownerId && request.resource.data.createdAt == resource.data.createdAt && (resource.data.ownerId == request.auth.uid || isAdmin()))
+        );
+      allow delete: if request.auth != null && request.auth.token.email_verified == true && (resource.data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /groups/{groupId} {
+      allow get: if groupId.size() <= 128 && request.auth != null && request.auth.token.email_verified == true;
+      allow list: if request.auth != null && request.auth.token.email_verified == true && (resource.data.coachId == request.auth.uid || isAdmin());
+      allow create, update: if groupId.size() <= 128 &&
+        request.auth != null && request.auth.token.email_verified == true &&
+        request.resource.data.keys().hasAll(['coachId', 'name', 'schedule', 'slug', 'memberCount', 'createdAt', 'updatedAt']) &&
+        request.resource.data.keys().hasOnly(['coachId', 'name', 'schedule', 'slug', 'memberCount', 'createdAt', 'updatedAt']) &&
+        request.resource.data.name is string && request.resource.data.name.size() <= 80 &&
+        request.resource.data.schedule is string && request.resource.data.schedule.size() <= 80 &&
+        request.resource.data.slug is string && request.resource.data.slug.size() <= 64 &&
+        request.resource.data.memberCount is number && request.resource.data.memberCount >= 0 && request.resource.data.memberCount <= 500 &&
+        request.resource.data.updatedAt == request.time && (
+          (resource == null && request.resource.data.coachId == request.auth.uid && request.resource.data.createdAt == request.time) ||
+          (resource != null && request.resource.data.coachId == resource.data.coachId && request.resource.data.createdAt == resource.data.createdAt && (resource.data.coachId == request.auth.uid || isAdmin()))
+        );
+      allow delete: if request.auth != null && request.auth.token.email_verified == true && (resource.data.coachId == request.auth.uid || isAdmin());
+    }
+
+    match /collaborations/{docId} {
+      allow get, list: if request.auth != null && request.auth.token.email_verified == true && (resource.data.coachId == request.auth.uid || resource.data.athleteId == request.auth.uid || isAdmin());
+      allow create, update: if docId.size() <= 128 &&
+        request.auth != null && request.auth.token.email_verified == true &&
+        request.resource.data.keys().hasAll(['kind', 'coachId', 'athleteId', 'title', 'detail', 'status', 'createdAt', 'updatedAt']) &&
+        request.resource.data.keys().hasOnly(['kind', 'coachId', 'athleteId', 'title', 'detail', 'status', 'result', 'rpe', 'makeupAssigned', 'createdAt', 'updatedAt']) &&
+        request.resource.data.kind in ['assignment', 'video-feedback', 'connection', 'attendance'] &&
+        request.resource.data.coachId is string && request.resource.data.coachId.size() <= 128 &&
+        request.resource.data.athleteId is string && request.resource.data.athleteId.size() <= 128 &&
+        request.resource.data.title is string && request.resource.data.title.size() <= 120 &&
+        request.resource.data.detail is string && request.resource.data.detail.size() <= 300 &&
+        request.resource.data.status in ['pending', 'completed', 'reviewed', 'approved', 'present', 'late', 'absent'] &&
+        request.resource.data.updatedAt == request.time && (
+          (resource == null && (request.resource.data.coachId == request.auth.uid || request.resource.data.athleteId == request.auth.uid) && request.resource.data.createdAt == request.time) ||
+          (resource != null && request.resource.data.coachId == resource.data.coachId && request.resource.data.athleteId == resource.data.athleteId && request.resource.data.createdAt == resource.data.createdAt && (isAdmin() || resource.data.coachId == request.auth.uid || (resource.data.athleteId == request.auth.uid && resource.data.status == 'pending' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'result', 'rpe', 'detail', 'updatedAt']))))
+        );
+      allow delete: if request.auth != null && request.auth.token.email_verified == true && (resource.data.coachId == request.auth.uid || resource.data.athleteId == request.auth.uid || isAdmin());
+    }
+
+    match /liveSessions/{roomId} {
+      allow get: if roomId.size() <= 128 && request.auth != null && request.auth.token.email_verified == true;
+      allow list: if request.auth != null && request.auth.token.email_verified == true && (resource.data.coachId == request.auth.uid || resource.data.status in ['idle', 'running', 'paused']);
+      allow create, update: if roomId.size() <= 128 &&
+        request.auth != null && request.auth.token.email_verified == true &&
+        request.resource.data.keys().hasAll(['coachId', 'workoutTitle', 'mode', 'status', 'remainingSeconds', 'currentBlockIndex', 'spotifyTrack', 'bpm', 'updatedAt']) &&
+        request.resource.data.keys().hasOnly(['coachId', 'workoutTitle', 'mode', 'status', 'remainingSeconds', 'currentBlockIndex', 'spotifyTrack', 'bpm', 'updatedAt']) &&
+        request.resource.data.workoutTitle is string && request.resource.data.workoutTitle.size() <= 100 &&
+        request.resource.data.mode in ['FOR_TIME', 'AMRAP', 'EMOM', 'TABATA'] &&
+        request.resource.data.status in ['idle', 'running', 'paused'] &&
+        request.resource.data.remainingSeconds is number && request.resource.data.remainingSeconds >= 0 && request.resource.data.remainingSeconds <= 7200 &&
+        request.resource.data.currentBlockIndex is number && request.resource.data.currentBlockIndex >= 0 && request.resource.data.currentBlockIndex <= 50 &&
+        request.resource.data.spotifyTrack is string && request.resource.data.spotifyTrack.size() <= 120 &&
+        request.resource.data.bpm is number && request.resource.data.bpm >= 40 && request.resource.data.bpm <= 240 &&
+        request.resource.data.updatedAt == request.time && (
+          (resource == null && request.resource.data.coachId == request.auth.uid) ||
+          (resource != null && request.resource.data.coachId == resource.data.coachId && (resource.data.coachId == request.auth.uid || isAdmin()))
+        );
+      allow delete: if request.auth != null && request.auth.token.email_verified == true && (resource.data.coachId == request.auth.uid || isAdmin());
+    }
+  }
+}

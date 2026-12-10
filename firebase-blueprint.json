@@ -1,0 +1,164 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public gym/team profile without PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "role": { "type": "string", "enum": ["ATHLETE", "COACH", "BOTH"] },
+        "clubName": { "type": "string", "maxLength": 80 },
+        "targetDivision": { "type": "string", "maxLength": 40 },
+        "qrCode": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "clubName", "targetDivision", "qrCode", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII and biometrics for the authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "locale": { "type": "string", "maxLength": 16 },
+        "restingHr": { "type": "number" },
+        "maxHr": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "locale", "updatedAt"]
+    },
+    "UserItem": {
+      "title": "UserItem",
+      "description": "User-scoped plan, quick-log, or notification item.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "kind": { "type": "string", "enum": ["plan", "quick-log", "notification"] },
+        "title": { "type": "string", "maxLength": 120 },
+        "detail": { "type": "string", "maxLength": 400 },
+        "unread": { "type": "boolean" },
+        "rpe": { "type": "number" },
+        "meta": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "kind", "title", "detail", "unread", "rpe", "createdAt", "updatedAt"]
+    },
+    "AdminGrant": {
+      "title": "AdminGrant",
+      "description": "Explicit admin capability marker document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "grantedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "grantedBy", "createdAt"]
+    },
+    "Workout": {
+      "title": "Workout",
+      "description": "Coach-designed workout or salon template synced to Live TV and Mobile.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 100 },
+        "folderId": { "type": "string", "maxLength": 64 },
+        "targetGroup": { "type": "string", "maxLength": 80 },
+        "totalDurationMin": { "type": "number" },
+        "isPosterReady": { "type": "boolean" },
+        "blockLabels": { "type": "array", "description": "Up to 24 compact station block strings" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "folderId", "targetGroup", "totalDurationMin", "isPosterReady", "blockLabels", "createdAt", "updatedAt"]
+    },
+    "TrainingGroup": {
+      "title": "TrainingGroup",
+      "description": "Coach-managed class group with invite slug.",
+      "type": "object",
+      "properties": {
+        "coachId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 80 },
+        "schedule": { "type": "string", "maxLength": 80 },
+        "slug": { "type": "string", "maxLength": 64 },
+        "memberCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coachId", "name", "schedule", "slug", "memberCount", "createdAt", "updatedAt"]
+    },
+    "Collaboration": {
+      "title": "Collaboration",
+      "description": "Shared coach-athlete record (assignment, video feedback, N:N connection, attendance).",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["assignment", "video-feedback", "connection", "attendance"] },
+        "coachId": { "type": "string", "maxLength": 128 },
+        "athleteId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 120 },
+        "detail": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["pending", "completed", "reviewed", "approved", "present", "late", "absent"] },
+        "result": { "type": "string", "maxLength": 80 },
+        "rpe": { "type": "number" },
+        "makeupAssigned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["kind", "coachId", "athleteId", "title", "detail", "status", "createdAt", "updatedAt"]
+    },
+    "LiveSession": {
+      "title": "LiveSession",
+      "description": "Live TV room synchronization state.",
+      "type": "object",
+      "properties": {
+        "coachId": { "type": "string", "maxLength": 128 },
+        "workoutTitle": { "type": "string", "maxLength": 100 },
+        "mode": { "type": "string", "enum": ["FOR_TIME", "AMRAP", "EMOM", "TABATA"] },
+        "status": { "type": "string", "enum": ["idle", "running", "paused"] },
+        "remainingSeconds": { "type": "number" },
+        "currentBlockIndex": { "type": "number" },
+        "spotifyTrack": { "type": "string", "maxLength": 120 },
+        "bpm": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["coachId", "workoutTitle", "mode", "status", "remainingSeconds", "currentBlockIndex", "spotifyTrack", "bpm", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public athlete/coach profiles without PII."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Private PII and biometrics owned strictly by userId or admin."
+    },
+    "/users/{userId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/UserItem" },
+      "description": "User-scoped plans, quick logs, and notifications."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminGrant" },
+      "description": "Admin role grants."
+    },
+    "/workouts/{workoutId}": {
+      "schema": { "$ref": "#/entities/Workout" },
+      "description": "Coach-designed workouts and templates."
+    },
+    "/groups/{groupId}": {
+      "schema": { "$ref": "#/entities/TrainingGroup" },
+      "description": "Coach-managed training groups."
+    },
+    "/collaborations/{docId}": {
+      "schema": { "$ref": "#/entities/Collaboration" },
+      "description": "Shared coach-athlete assignments, video feedbacks, connections, and attendance."
+    },
+    "/liveSessions/{roomId}": {
+      "schema": { "$ref": "#/entities/LiveSession" },
+      "description": "Live TV room control state."
+    }
+  }
+}
